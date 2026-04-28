@@ -1,0 +1,122 @@
+// Prisma schema for Printloco - Fiverr-like Service Marketplace
+// Transformed from Distributed Manufacturing Network
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String             @id @default(uuid())
+  email             String             @unique
+  name              String?
+  role              Role               @default(CUSTOMER)
+  passwordHash      String
+  rating            Float              @default(0.0)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  freelancerProfile FreelancerProfile?
+  jobsAsCustomer    Job[]              @relation("customerJobs")
+  jobsAsFreelancer  Job[]              @relation("freelancerJobs")
+  orders            Order[]
+  files             File[]
+}
+
+enum Role {
+  CUSTOMER
+  FREELANCER
+  ADMIN
+}
+
+model FreelancerProfile {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id])
+  bio          String?
+  skills       Json     // e.g., ["Graphic Design", "Copywriting"]
+  portfolio    Json?    // e.g., [{title: "Logo", url: "..."}]
+  baseRate     Int      // In cents
+  availability Boolean  @default(true)
+  rating       Float    @default(0.0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  assignedJobs Job[]    @relation("assignedJobs")
+
+  @@index([userId])
+}
+
+model Job {
+  id                         String             @id @default(uuid())
+  inputType                  InputType          // FILE or TEXT
+  fileUrl                    String?            // URL to reference file
+  description                String?            // Requirement description
+  serviceCategory            String?            // e.g., "Design", "Writing"
+  status                     JobStatus          @default(PENDING)
+  price                      Float              // In cents
+  estimatedDays              Int?               // Estimated delivery timeline in days
+  customerId                 String
+  customer                   User               @relation("customerJobs", fields: [customerId], references: [id])
+  assignedFreelancerProfileId String?
+  assignedFreelancer         FreelancerProfile? @relation("assignedJobs", fields: [assignedFreelancerProfileId], references: [id])
+  freelancerId               String?
+  freelancer                 User?              @relation("freelancerJobs", fields: [freelancerId], references: [id])
+  order                      Order?
+  requirements               Json?              // Detailed service parameters
+  createdAt                  DateTime           @default(now())
+  updatedAt                  DateTime           @updatedAt
+
+  @@index([status])
+  @@index([customerId])
+  @@index([assignedFreelancerProfileId])
+}
+
+enum InputType {
+  FILE
+  TEXT
+}
+
+enum JobStatus {
+  PENDING
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+  REASSIGNED
+}
+
+model Order {
+  id            String   @id @default(uuid())
+  jobId         String   @unique
+  job           Job      @relation(fields: [jobId], references: [id])
+  paymentStatus PaymentStatus @default(PENDING)
+  amount        Int      // In cents
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+model File {
+  id        String   @id @default(uuid())
+  url       String
+  key       String
+  mimeType  String
+  size      Int
+  uploadedBy String
+  uploader  User     @relation(fields: [uploadedBy], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([uploadedBy])
+}

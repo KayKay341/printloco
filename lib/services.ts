@@ -1,211 +1,166 @@
-// Service for pricing engine and job routing
+// Service for pricing engine and freelancer matching
 
 import prisma from './prisma'
 
-// Machine type multipliers for pricing (relative to a base machine type)
-const MACHINE_TYPE_MULTIPLIERS: Record<string, number> = {
-  '3D_PRINTER': 1.0,
-  'CNC': 1.5,
-  'LASER_CUTTER': 1.2,
-  'EMBROIDERY_MACHINE': 1.3,
-  'VINYL_CUTTER': 1.1,
-  // Default for unknown types
+// Service category base multipliers
+const SERVICE_CATEGORY_MULTIPLIERS: Record<string, number> = {
+  'DESIGN': 1.2,
+  'WRITING': 1.0,
+  'PROGRAMMING': 1.5,
+  'MARKETING': 1.1,
+  'VIDEO': 1.4,
   'DEFAULT': 1.0
 }
 
-// Base price per minute of production time (in cents)
-const BASE_PRICE_PER_MINUTE = 10 // $0.10 per minute
-
-// Material category multipliers
-const MATERIAL_MULTIPLIERS: Record<string, number> = {
-  'PLA': 1.0,
-  'ABS': 1.2,
-  'PETG': 1.1,
-  'WOOD': 1.5,
-  'METAL': 3.0,
-  'FABRIC': 1.3,
-  'VINYL': 1.1,
-  'DEFAULT': 1.0
+// Expertise level multipliers
+const EXPERTISE_MULTIPLIERS: Record<string, number> = {
+  'BEGINNER': 0.8,
+  'INTERMEDIATE': 1.0,
+  'EXPERT': 1.5,
+  'PRO': 2.5
 }
 
-// Speed multipliers
-const SPEED_MULTIPLIERS: Record<string, number> = {
-  'BUDGET': 0.8,
+// Urgency/Speed multipliers
+const URGENCY_MULTIPLIERS: Record<string, number> = {
+  'BUDGET': 0.8,    // Slower delivery
   'STANDARD': 1.0,
-  'FAST': 1.5
+  'FAST': 1.5       // Express delivery
 }
 
-// Quality multipliers
-const QUALITY_MULTIPLIERS: Record<string, number> = {
-  'DRAFT': 0.8,
+// Complexity multipliers
+const COMPLEXITY_MULTIPLIERS: Record<string, number> = {
+  'SIMPLE': 0.7,
   'STANDARD': 1.0,
-  'HIGH': 1.4,
-  'ULTRA': 2.0
-}
-
-// Infill multipliers
-const INFILL_MULTIPLIERS: Record<string, number> = {
-  'HOLLOW': 0.7,
-  'LIGHT': 0.9,
-  'STANDARD': 1.0,
-  'DENSE': 1.5,
-  'SOLID': 2.5
-}
-
-// Strength multipliers
-const STRENGTH_MULTIPLIERS: Record<string, number> = {
-  'VISUAL': 1.0,
-  'LIGHT_USE': 1.1,
-  'STRUCTURAL': 1.3,
-  'INDUSTRIAL': 1.6
-}
-
-// Surface multipliers
-const SURFACE_MULTIPLIERS: Record<string, number> = {
-  'NONE': 1.0,
-  'BASIC': 1.1,
-  'POLISHED': 1.4,
-  'COATED': 1.8
+  'COMPLEX': 1.5,
+  'ENTERPRISE': 2.5
 }
 
 /**
- * Detect required machine type
+ * Detect required service category from description or file
  */
-export function detectRequiredMachineType(
+export function detectServiceCategory(
   fileName: string | undefined,
   description: string | undefined
 ): string {
-  if (fileName) {
-    const ext = fileName.split('.').pop()?.toLowerCase()
-    switch (ext) {
-      case 'stl':
-      case 'obj':
-      case '3mf':
-        return '3D_PRINTER'
-      case 'svg':
-      case 'dxf':
-        return 'LASER_CUTTER'
-      case 'jpg':
-      case 'jpeg':
-      case 'png':
-        return 'LASER_CUTTER'
-    }
-  }
+  const textToAnalyze = `${fileName || ''} ${description || ''}`.toLowerCase()
 
-  if (description) {
-    const lowerDesc = description.toLowerCase()
-    if (lowerDesc.includes('print') || lowerDesc.includes('3d')) return '3D_PRINTER'
-    if (lowerDesc.includes('cut') || lowerDesc.includes('laser')) return 'LASER_CUTTER'
-    if (lowerDesc.includes('cnc') || lowerDesc.includes('mill')) return 'CNC'
-  }
+  if (textToAnalyze.includes('logo') || textToAnalyze.includes('design') || textToAnalyze.includes('graphic')) return 'DESIGN'
+  if (textToAnalyze.includes('code') || textToAnalyze.includes('website') || textToAnalyze.includes('app') || textToAnalyze.includes('bug')) return 'PROGRAMMING'
+  if (textToAnalyze.includes('write') || textToAnalyze.includes('article') || textToAnalyze.includes('blog') || textToAnalyze.includes('copy')) return 'WRITING'
+  if (textToAnalyze.includes('video') || textToAnalyze.includes('edit') || textToAnalyze.includes('animation')) return 'VIDEO'
+  if (textToAnalyze.includes('ad') || textToAnalyze.includes('seo') || textToAnalyze.includes('social')) return 'MARKETING'
 
-  return '3D_PRINTER'
+  return 'DESIGN' // Default to Design
 }
 
 /**
- * Estimate production time
+ * Estimate delivery time in days
  */
-export function estimateProductionTime(
-  fileSize: number | undefined,
-  descriptionLength: number | undefined,
-  machineType: string,
-  quality: string = 'STANDARD'
+export function estimateDeliveryDays(
+  serviceCategory: string,
+  complexity: string = 'STANDARD',
+  urgency: string = 'STANDARD'
 ): number {
-  let baseTime = 30
-  if (fileSize !== undefined) {
-    const sizeInMB = fileSize / (1024 * 1024)
-    baseTime = Math.max(15, sizeInMB * 10)
-  } else if (descriptionLength !== undefined) {
-    baseTime = Math.max(20, descriptionLength / 5)
-  }
+  let baseDays = 3
+  
+  // Adjust by category
+  if (serviceCategory === 'PROGRAMMING') baseDays = 5
+  if (serviceCategory === 'WRITING') baseDays = 2
+  if (serviceCategory === 'VIDEO') baseDays = 4
 
-  const qualityMultiplier = QUALITY_MULTIPLIERS[quality] || 1.0
-  baseTime *= qualityMultiplier
+  // Adjust by complexity
+  if (complexity === 'SIMPLE') baseDays *= 0.5
+  if (complexity === 'COMPLEX') baseDays *= 1.5
+  if (complexity === 'ENTERPRISE') baseDays *= 3
 
-  switch (machineType) {
-    case 'LASER_CUTTER': baseTime *= 0.5; break
-    case 'CNC': baseTime *= 2.0; break
-  }
+  // Adjust by urgency
+  if (urgency === 'FAST') baseDays *= 0.5
+  if (urgency === 'BUDGET') baseDays *= 2
 
-  return Math.round(baseTime)
+  return Math.max(1, Math.round(baseDays))
 }
 
 /**
- * Calculate real price based on advanced parameters
+ * Calculate service price
  */
-export function calculatePrice(params: {
-  machineType: string,
-  productionTimeMinutes: number,
-  materialCategory: string,
-  speed: string,
-  quality: string,
-  infill: string,
-  strength: string,
-  surface: string,
+export function calculateServicePrice(params: {
+  serviceCategory: string,
+  expertiseLevel: string,
+  complexity: string,
+  urgency: string,
+  revisions: number,
   quantity: number
 }): number {
+  const BASE_RATE = 2000 // $20.00 base starting price
+  
   const multipliers = [
-    MACHINE_TYPE_MULTIPLIERS[params.machineType] || 1.0,
-    MATERIAL_MULTIPLIERS[params.materialCategory] || 1.0,
-    SPEED_MULTIPLIERS[params.speed] || 1.0,
-    QUALITY_MULTIPLIERS[params.quality] || 1.0,
-    INFILL_MULTIPLIERS[params.infill] || 1.0,
-    STRENGTH_MULTIPLIERS[params.strength] || 1.0,
-    SURFACE_MULTIPLIERS[params.surface] || 1.0
+    SERVICE_CATEGORY_MULTIPLIERS[params.serviceCategory] || 1.0,
+    EXPERTISE_MULTIPLIERS[params.expertiseLevel] || 1.0,
+    COMPLEXITY_MULTIPLIERS[params.complexity] || 1.0,
+    URGENCY_MULTIPLIERS[params.urgency] || 1.0,
   ]
 
   const totalMultiplier = multipliers.reduce((acc, curr) => acc * curr, 1.0)
-  const basePrice = BASE_PRICE_PER_MINUTE * params.productionTimeMinutes
   
-  let price = basePrice * totalMultiplier * params.quantity
-  price *= 1.2 // Platform fee
+  let price = BASE_RATE * totalMultiplier * params.quantity
+  
+  // Add price for revisions (e.g., $5 per extra revision)
+  if (params.revisions > 0) {
+    price += (params.revisions * 500)
+  }
+
+  price *= 1.15 // 15% Platform fee
 
   return Math.round(price)
 }
 
 /**
- * Find the best machine
+ * Find the best freelancer for the job
  */
-export async function findBestMachine(requiredMachineType: string) {
-  const machines = await prisma.machine.findMany({
-    where: { type: requiredMachineType, availability: true },
-    include: { owner: { select: { id: true, name: true, rating: true } } }
+export async function findBestFreelancer(serviceCategory: string) {
+  // In a real app, we'd search by skills in the JSON field
+  // For MVP, we'll fetch available freelancers and sort by rating
+  const freelancers = await prisma.freelancerProfile.findMany({
+    where: { availability: true },
+    include: { user: { select: { id: true, name: true, rating: true } } }
   })
 
-  if (machines.length === 0) return null
-  return machines.sort((a: any, b: any) => (b.rating || 0) - (a.rating || 0))[0]
+  if (freelancers.length === 0) return null
+  
+  // Sort by rating descending
+  return freelancers.sort((a: any, b: any) => (b.rating || 0) - (a.rating || 0))[0]
 }
 
 /**
- * Create a job with detailed configuration
+ * Create a job with service configuration
  */
-export async function createJob(data: {
+export async function createServiceJob(data: {
   customerId: string,
   inputType: 'FILE' | 'TEXT',
   fileUrl?: string,
   description?: string,
-  requiredMachineType: string,
+  serviceCategory: string,
   price: number,
-  estimatedTime: number,
-  configuration: any
+  estimatedDays: number,
+  requirements: any
 }) {
-  const bestMachine = await findBestMachine(data.requiredMachineType)
+  const bestFreelancer = await findBestFreelancer(data.serviceCategory)
 
   const job = await prisma.job.create({
     data: {
       inputType: data.inputType,
       fileUrl: data.fileUrl,
       description: data.description,
-      requiredMachineType: data.requiredMachineType,
-      status: bestMachine ? 'ASSIGNED' : 'PENDING',
+      serviceCategory: data.serviceCategory,
+      status: bestFreelancer ? 'ASSIGNED' : 'PENDING',
       price: data.price,
-      estimatedTime: data.estimatedTime,
+      estimatedDays: data.estimatedDays,
       customerId: data.customerId,
-      assignedMachineId: bestMachine?.id || null,
-      makerId: bestMachine?.ownerId || null,
-      configuration: data.configuration
+      assignedFreelancerProfileId: bestFreelancer?.id || null,
+      freelancerId: bestFreelancer?.userId || null,
+      requirements: data.requirements
     }
   })
 
-  return { job, assignedMachine: bestMachine }
+  return { job, assignedFreelancer: bestFreelancer }
 }

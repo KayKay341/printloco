@@ -14,17 +14,12 @@ export default function MakeRequest() {
   
   const [formData, setFormData] = useState({
     description: '',
-    machineType: '3D_PRINTER',
-    materialCategory: 'PLA',
-    specificMaterial: 'Standard PLA',
-    color: 'Black',
-    quality: 'STANDARD',
-    infill: 'STANDARD',
-    strength: 'VISUAL',
-    surface: 'NONE',
+    serviceCategory: 'DESIGN',
+    expertiseLevel: 'INTERMEDIATE',
+    complexity: 'STANDARD',
+    urgency: 'STANDARD',
+    revisions: '1',
     quantity: '1',
-    sizeCategory: 'MEDIUM',
-    speed: 'STANDARD'
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -46,7 +41,7 @@ export default function MakeRequest() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
-          fileUrl: file ? `/uploads/${file.name}` : undefined // Mock file URL
+          fileUrl: file ? `/uploads/${file.name}` : undefined
         })
       });
       const data = await response.json();
@@ -69,8 +64,8 @@ export default function MakeRequest() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Create a Request</h1>
-            <p className="mt-2 text-gray-600">Configure your part specifications for an instant quote.</p>
+            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Create a Service Request</h1>
+            <p className="mt-2 text-gray-600">Describe your project for an instant quote from our network.</p>
           </div>
           <Link href="/" className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
             ← Dashboard
@@ -82,117 +77,73 @@ export default function MakeRequest() {
           <div className="lg:col-span-2 space-y-6">
             <section className="bg-white shadow-sm rounded-xl p-6 border border-gray-100">
               <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                <UploadIcon className="h-5 w-5 mr-2 text-indigo-500" />
-                Step 1: Upload or Describe
+                <DescriptionIcon className="h-5 w-5 mr-2 text-indigo-500" />
+                Step 1: Project Details
               </h2>
               <div className="space-y-4">
+                <textarea
+                  name="description"
+                  rows={4}
+                  className="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                  placeholder="Describe what you need help with in detail..."
+                  value={formData.description}
+                  onChange={handleInputChange}
+                />
+                
                 <div className="flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:border-indigo-400 transition-colors cursor-pointer relative">
                   <div className="space-y-1 text-center">
                     <UploadIcon className="mx-auto h-12 w-12 text-gray-400" />
                     <div className="flex text-sm text-gray-600">
                       <label className="relative cursor-pointer bg-white rounded-md font-medium text-indigo-600 hover:text-indigo-500 focus-within:outline-none">
-                        <span>{file ? file.name : 'Upload a file'}</span>
+                        <span>{file ? file.name : 'Upload reference files'}</span>
                         <input type="file" className="sr-only" onChange={handleFileChange} />
                       </label>
                       {!file && <p className="pl-1">or drag and drop</p>}
                     </div>
-                    <p className="text-xs text-gray-500">STL, OBJ, SVG up to 10MB</p>
+                    <p className="text-xs text-gray-500">PDF, DOCX, JPG, PNG up to 10MB</p>
                   </div>
                 </div>
-                <textarea
-                  name="description"
-                  rows={3}
-                  className="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                  placeholder="Or describe what you need made in detail..."
-                  value={formData.description}
-                  onChange={handleInputChange}
-                />
               </div>
             </section>
 
             <section className="bg-white shadow-sm rounded-xl p-6 border border-gray-100">
               <h2 className="text-lg font-semibold text-gray-900 mb-6 flex items-center">
                 <DescriptionIcon className="h-5 w-5 mr-2 text-indigo-500" />
-                Step 2: Configuration
+                Step 2: Service Configuration
               </h2>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <FormField label="1. Machine Type" name="machineType" value={formData.machineType} onChange={handleInputChange}>
-                  <option value="3D_PRINTER">3D Printer (FDM/SLA)</option>
-                  <option value="LASER_CUTTER">Laser Cutter / Engraver</option>
-                  <option value="CNC">CNC Router / Mill</option>
-                  <option value="EMBROIDERY_MACHINE">Embroidery</option>
-                  <option value="VINYL_CUTTER">Vinyl Cutter</option>
+                <FormField label="1. Service Category" name="serviceCategory" value={formData.serviceCategory} onChange={handleInputChange}>
+                  <option value="DESIGN">Graphic Design</option>
+                  <option value="WRITING">Writing & Translation</option>
+                  <option value="PROGRAMMING">Programming & Tech</option>
+                  <option value="MARKETING">Digital Marketing</option>
+                  <option value="VIDEO">Video & Animation</option>
                 </FormField>
 
-                <FormField label="2. Material Category" name="materialCategory" value={formData.materialCategory} onChange={handleInputChange}>
-                  <option value="PLA">Plastic (PLA/ABS/PETG)</option>
-                  <option value="WOOD">Wood (Plywood/MDF/Hardwood)</option>
-                  <option value="METAL">Metal (Aluminum/Steel)</option>
-                  <option value="FABRIC">Fabric / Textile</option>
-                  <option value="VINYL">Vinyl / Adhesive</option>
+                <FormField label="2. Expertise Level" name="expertiseLevel" value={formData.expertiseLevel} onChange={handleInputChange}>
+                  <option value="BEGINNER">Beginner (Cost-effective)</option>
+                  <option value="INTERMEDIATE">Intermediate (Balanced)</option>
+                  <option value="EXPERT">Expert (High Quality)</option>
+                  <option value="PRO">Pro (Top 1% Talent)</option>
                 </FormField>
 
-                <FormField label="3. Specific Material" name="specificMaterial" value={formData.specificMaterial} onChange={handleInputChange}>
-                  <option value="Standard PLA">Standard PLA</option>
-                  <option value="Tough ABS">Tough ABS</option>
-                  <option value="Clear Resin">Clear Resin</option>
-                  <option value="Birch Plywood">Birch Plywood</option>
-                  <option value="6061 Aluminum">6061 Aluminum</option>
+                <FormField label="3. Complexity" name="complexity" value={formData.complexity} onChange={handleInputChange}>
+                  <option value="SIMPLE">Simple (Minor task)</option>
+                  <option value="STANDARD">Standard (Regular project)</option>
+                  <option value="COMPLEX">Complex (Technical/Large)</option>
+                  <option value="ENTERPRISE">Enterprise (Full scale)</option>
                 </FormField>
 
-                <FormField label="4. Part Color" name="color" value={formData.color} onChange={handleInputChange}>
-                  <option value="Black">Jet Black</option>
-                  <option value="White">Snow White</option>
-                  <option value="Grey">Space Grey</option>
-                  <option value="Red">Racing Red</option>
-                  <option value="Blue">Royal Blue</option>
-                  <option value="Natural">Natural / Raw</option>
+                <FormField label="4. Delivery Urgency" name="urgency" value={formData.urgency} onChange={handleInputChange}>
+                  <option value="BUDGET">Budget (No rush)</option>
+                  <option value="STANDARD">Standard (Regular)</option>
+                  <option value="FAST">Priority (Express delivery)</option>
                 </FormField>
 
-                <FormField label="5. Quality / Resolution" name="quality" value={formData.quality} onChange={handleInputChange}>
-                  <option value="DRAFT">Draft (Fast & Functional)</option>
-                  <option value="STANDARD">Standard (Balanced)</option>
-                  <option value="HIGH">High (Detailed Finish)</option>
-                  <option value="ULTRA">Ultra (Production Grade)</option>
-                </FormField>
+                <FormField label="5. Revisions" name="revisions" value={formData.revisions} onChange={handleInputChange} type="number" min="0" />
 
-                <FormField label="6. Internal Density (Infill)" name="infill" value={formData.infill} onChange={handleInputChange}>
-                  <option value="HOLLOW">Hollow (Shell only)</option>
-                  <option value="LIGHT">Light (15%)</option>
-                  <option value="STANDARD">Standard (30%)</option>
-                  <option value="DENSE">Dense (60%)</option>
-                  <option value="SOLID">Solid (100%)</option>
-                </FormField>
-
-                <FormField label="7. Functional Strength" name="strength" value={formData.strength} onChange={handleInputChange}>
-                  <option value="VISUAL">Visual Model Only</option>
-                  <option value="LIGHT_USE">Light Utility</option>
-                  <option value="STRUCTURAL">Structural Part</option>
-                  <option value="INDUSTRIAL">Heavy Duty Industrial</option>
-                </FormField>
-
-                <FormField label="8. Surface Treatment" name="surface" value={formData.surface} onChange={handleInputChange}>
-                  <option value="NONE">None (Raw/As-is)</option>
-                  <option value="BASIC">Basic Sanding/Cleaning</option>
-                  <option value="POLISHED">High Gloss Polishing</option>
-                  <option value="COATED">UV/Clear Coating</option>
-                </FormField>
-
-                <FormField label="9. Quantity" name="quantity" value={formData.quantity} onChange={handleInputChange} type="number" min="1" />
-
-                <FormField label="10. Size Estimation" name="sizeCategory" value={formData.sizeCategory} onChange={handleInputChange}>
-                  <option value="SMALL">Small (fits in palm)</option>
-                  <option value="MEDIUM">Medium (fits in shoebox)</option>
-                  <option value="LARGE">Large (fits in microwave)</option>
-                  <option value="OVERSIZE">Oversize (Special handling)</option>
-                </FormField>
-
-                <FormField label="11. Lead Time / Priority" name="speed" value={formData.speed} onChange={handleInputChange}>
-                  <option value="BUDGET">Budget (Slowest/Cheapest)</option>
-                  <option value="STANDARD">Standard (Reliable)</option>
-                  <option value="FAST">Priority (Express Build)</option>
-                </FormField>
+                <FormField label="6. Quantity" name="quantity" value={formData.quantity} onChange={handleInputChange} type="number" min="1" />
               </div>
             </section>
           </div>
@@ -208,7 +159,7 @@ export default function MakeRequest() {
                     <div className="bg-indigo-50 rounded-full p-4 mb-4">
                       <DescriptionIcon className="h-8 w-8 text-indigo-500" />
                     </div>
-                    <p className="text-sm text-gray-500 italic">Configure your part to see an instant price estimate.</p>
+                    <p className="text-sm text-gray-500 italic">Configure your request to see an instant price estimate.</p>
                   </div>
                   <button
                     onClick={getQuote}
@@ -222,12 +173,12 @@ export default function MakeRequest() {
                 <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
                   <div className="border-b border-gray-100 pb-4">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-gray-600">Unit Price</span>
-                      <span className="font-medium">${((quote.job.price / parseInt(formData.quantity)) / 100).toFixed(2)}</span>
+                      <span className="text-gray-600">Service Category</span>
+                      <span className="font-medium">{formData.serviceCategory}</span>
                     </div>
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-gray-600">Quantity</span>
-                      <span className="font-medium">x{formData.quantity}</span>
+                      <span className="text-gray-600">Expertise</span>
+                      <span className="font-medium">{formData.expertiseLevel}</span>
                     </div>
                     <div className="flex justify-between items-center text-2xl font-black text-indigo-600 mt-4">
                       <span>Total Price</span>
@@ -240,7 +191,7 @@ export default function MakeRequest() {
                       <svg className="h-4 w-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" /></svg>
                       Estimate Ready
                     </p>
-                    <p className="text-green-700 text-xs mt-1">Ready for production in ~{Math.ceil(quote.job.estimatedTime / 60)} hours.</p>
+                    <p className="text-green-700 text-xs mt-1">Estimated delivery in {quote.job.estimatedDays} days.</p>
                   </div>
 
                   <div className="space-y-3">
@@ -248,7 +199,7 @@ export default function MakeRequest() {
                       onClick={placeOrder}
                       className="w-full bg-green-600 text-white py-4 px-6 rounded-lg font-bold text-lg hover:bg-green-700 transition-all shadow-lg hover:shadow-green-200"
                     >
-                      Place Order
+                      Hire Freelancer
                     </button>
                     <button
                       onClick={() => setQuote(null)}
@@ -259,7 +210,7 @@ export default function MakeRequest() {
                   </div>
 
                   <div className="pt-4 border-t border-gray-100">
-                    <p className="text-[10px] text-gray-400 text-center uppercase tracking-widest font-bold">Guaranteed by Printloco Network</p>
+                    <p className="text-[10px] text-gray-400 text-center uppercase tracking-widest font-bold">Guaranteed by Freelance Network</p>
                   </div>
                 </div>
               )}
@@ -282,7 +233,7 @@ function FormField({ label, name, value, onChange, children, type = 'select', ..
           name={name}
           value={value}
           onChange={onChange}
-          className="block w-full rounded-lg border-gray-300 bg-gray-50 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm h-11"
+          className="block w-full rounded-lg border-gray-300 bg-gray-50 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm h-11 px-3"
         >
           {children}
         </select>

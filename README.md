@@ -1,61 +1,49 @@
-# Printloco - Distributed Manufacturing Network
+# Printloco - Freelance Service Marketplace
 
-A production-ready MVP web application for a local-first, two-sided marketplace connecting users who need physical objects made with nearby machine owners (any machine type).
+A production-ready MVP web application for a service-based marketplace connecting customers with professional freelancers across various categories (Design, Programming, Writing, etc.).
 
 ## 🚀 Features
 
 ### Core Concept
-- **Local-first**: Distance matters for routing
-- **Automated**: System decides everything, users never pick machines
-- **Simple**: Abstracted complexity for non-technical users
-- **Extensible**: Designed to support any machine type
+- **Service-first**: Focused on professional digital and creative services.
+- **Automated Matching**: System connects requests with the best-suited freelancers automatically.
+- **Instant Quoting**: Users get immediate price estimates based on service parameters and expertise levels.
+- **Simple**: Abstracted complexity for non-technical users.
 
 ### User Roles
 
 #### Customer
-- Upload files (STL, SVG, DXF, etc.) OR describe requests in text
-- Select simple preferences: Speed (Fast/Standard/Budget), Finish (Rough/Standard/Premium), Material category
-- Get instant price and ETA
-- Place orders and track progress
+- Post service requests with detailed descriptions and reference files.
+- Select expertise levels (Beginner to Pro) and project complexity.
+- Get instant quotes and delivery timelines.
+- Track hired projects through completion.
 
-#### Maker (Machine Owner)
-- Register machines of any type with capabilities
-- Define supported file types, materials, size limits
-- Set location and availability
-- Receive jobs automatically via smart routing
-- Complete jobs and get paid
+#### Freelancer
+- Create professional profiles with bios, skills, and base rates.
+- Manage availability and portfolio.
+- Receive automatically matched jobs in a dedicated queue.
+- Deliver work and manage revisions.
 
 ### System Features
 
 #### Universal Pricing Engine
-- Works across different machine types
-- Factors: production time, material, machine type, speed, finish, platform fee
-- Returns instant estimates in cents precision
+- Factors: service category, expertise level, complexity, urgency, and revisions.
+- Returns instant estimates in cents precision with platform fee calculation.
 
-#### Universal Job Routing System
-- Detects required machine type from file type or description
-- Filters machines by compatibility, size, material support
-- Scores by distance, availability, reliability, efficiency
-- Assigns jobs automatically
+#### Smart Routing System
+- Automatically detects required service category from project descriptions.
+- Matches jobs with available freelancers based on skills and ratings.
+- Assigns jobs instantly to optimize delivery speed.
 
-#### Job Lifecycle
+#### Project Lifecycle
 - Pending → Assigned → In Progress → Completed → Failed → Reassigned
-
-#### File + Request Handling
-- Stores uploaded files
-- For text requests: stores description with manual interpretation fallback
-
-#### Payments
-- Escrow model with Stripe integration (mocked in MVP)
-- Release on completion
 
 ## 🛠️ Tech Stack
 
 - **Frontend**: Next.js 14 (App Router), Tailwind CSS
 - **Backend**: Node.js with Next.js API Routes
 - **Database**: PostgreSQL with Prisma ORM
-- **File Storage**: Local (for MVP) - easily adaptable to S3/cloud storage
-- **Authentication**: JWT-based (placeholders in MVP)
+- **Authentication**: JWT-based (MVP implementation)
 
 ## 📁 Project Structure
 
@@ -64,43 +52,38 @@ printloco/
 ├── app/                    # Next.js app directory
 │   ├── api/               # API routes
 │   │   ├── auth/          # Authentication endpoints
-│   │   ├── machines/      # Machine management
-│   │   ├── jobs/          # Job creation and management
-│   │   └── orders/        # Order processing
+│   │   ├── freelancers/   # Freelancer profile management
+│   │   ├── jobs/          # Service request and job management
+│   │   └── orders/        # Order and payment processing
 │   ├── components/        # Reusable UI components
-│   ├── dashboard/         # User dashboard
-│   ├── make-request/      # Request creation flow
-│   ├── machines/          # Machine management UI
-│   ├── job-queue/         # Maker job queue
-│   └── order-confirmation/ # Order confirmation
+│   ├── dashboard/         # Unified user dashboard
+│   ├── make-request/      # Service request creation flow
+│   ├── freelancer-profile/# Freelancer profile management UI
+│   ├── job-queue/         # Freelancer work queue
+│   ├── my-orders/         # Customer project tracking
+│   └── order-confirmation/# Hire confirmation and details
 ├── lib/                   # Utility functions and services
 │   ├── prisma.ts          # Prisma client singleton
-│   └── services.ts        # Pricing engine and routing logic
+│   └── services.ts        # Pricing engine and matching logic
 ├── prisma/                # Prisma schema and migrations
 │   └── schema.prisma      # Database schema
 ├── public/                # Static assets
-├── styles/                # CSS files
 └── package.json           # Dependencies and scripts
 ```
 
 ## 🗄️ Database Schema
 
-Designed for flexibility across machine types:
-
 ### Users
-- id, email, name, role (customer/maker), passwordHash, rating
+- id, email, name, role (CUSTOMER, FREELANCER, ADMIN), rating
 
-### Machines
-- id, ownerId, type (string), capabilities (JSON), location coordinates, availability, autoAccept, rating
+### FreelancerProfiles
+- id, userId, bio, skills (JSON), portfolio (JSON), baseRate, availability, rating
 
 ### Jobs
-- id, inputType (file/text), fileUrl/description, requiredMachineType, status, price, estimatedTime, customer/maker relations
+- id, inputType (FILE/TEXT), fileUrl, description, serviceCategory, status, price, estimatedDays, customer/freelancer relations, requirements (JSON)
 
 ### Orders
-- id, jobId, paymentStatus, amount
-
-### Files (optional)
-- id, url, key, mimeType, size, uploader
+- id, jobId, paymentStatus, amount, userId
 
 ## ⚙️ Setup Instructions
 
@@ -123,7 +106,7 @@ npm install
 ```
 
 3. Set up environment variables
-Create a `.env.local` file in the root directory:
+Create a `.env` file in the root directory:
 ```env
 DATABASE_URL="postgresql://username:password@localhost:5432/printloco"
 JWT_SECRET="your-secret-key-here"
@@ -141,41 +124,12 @@ npm run dev
 
 6. Open [http://localhost:3000](http://localhost:3000) in your browser
 
-## 🧪 MVP Strategy
-
-While the system supports all machine types, the MVP prioritizes:
-1. 3D printing as the initial focus
-2. Laser cutting as secondary
-3. Other machine types extensible through the flexible schema
-
-**Important**: No 3D-printing-specific logic is hardcoded - all routing and pricing is machine-agnostic.
-
-## 🎯 Success Criteria
-
-✅ User submits request (file or description)  
-✅ System generates instant price and ETA  
-✅ System assigns a machine automatically  
-✅ Maker completes job  
-✅ Payment completes  
-
-## 🔮 Future Enhancements
-
-- Real geo-spatial queries with PostGIS for accurate distance-based routing
-- Advanced file processing for automatic complexity analysis
-- Integrated Stripe payments
-- Machine learning for improved job routing and pricing
-- Reviews and rating system
-- Notifications (email/SMS)
-- Mobile-responsive enhancements
-- Admin dashboard for platform oversight
-
 ## 📝 Design Principles
 
-1. **Users NEVER pick a machine** - System handles all routing
-2. **Users NEVER browse listings** - No marketplace browsing
-3. **Complexity is hidden from users** - Simple interfaces only
-4. **Extensible architecture** - New machine types added without code changes
-5. **Production-ready patterns** - Scalable, maintainable code
+1. **Automation**: System handles freelancer assignment to reduce friction.
+2. **Speed**: Instant quotes enable faster decision-making for customers.
+3. **Simplicity**: Clean, modern interfaces that hide marketplace complexity.
+4. **Scalability**: Data model allows adding new service categories without code changes.
 
 ---
-*Built with Claude Code*
+*Built with Gemini CLI*

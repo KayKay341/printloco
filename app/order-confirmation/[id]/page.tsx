@@ -36,7 +36,7 @@ export default function OrderConfirmation({ params }: { params: { id: string } }
     return (
       <div className="min-h-screen bg-gray-50 py-12 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-red-500 text-lg font-semibold">Job not found</p>
+          <p className="text-red-500 text-lg font-semibold">Service request not found</p>
           <Link href="/make-request" className="mt-4 text-indigo-600 hover:underline inline-block">
             Go back to make a request
           </Link>
@@ -49,7 +49,7 @@ export default function OrderConfirmation({ params }: { params: { id: string } }
     <div className="min-h-screen bg-gray-50 py-12">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Order Confirmed</h1>
+          <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Hire Confirmed</h1>
           <Link href="/" className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
             ← Dashboard
           </Link>
@@ -62,40 +62,37 @@ export default function OrderConfirmation({ params }: { params: { id: string } }
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h2 className="text-2xl font-bold">Thank you for your order!</h2>
-            <p className="mt-2 text-indigo-100 opacity-90">Order ID: {job.id.slice(0, 8).toUpperCase()}</p>
+            <h2 className="text-2xl font-bold">Freelancer Hired!</h2>
+            <p className="mt-2 text-indigo-100 opacity-90">Project ID: {job.id.slice(0, 8).toUpperCase()}</p>
           </div>
 
           <div className="p-8 space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div className="space-y-4">
-                <h3 className="text-lg font-bold text-gray-900 border-b pb-2">Part Configuration</h3>
+                <h3 className="text-lg font-bold text-gray-900 border-b pb-2">Service Configuration</h3>
                 <dl className="grid grid-cols-2 gap-y-2 text-sm">
-                  <dt className="text-gray-500">Machine</dt>
-                  <dd className="text-gray-900 font-medium">{job.requiredMachineType.replace('_', ' ')}</dd>
+                  <dt className="text-gray-500">Category</dt>
+                  <dd className="text-gray-900 font-medium">{job.serviceCategory}</dd>
                   
-                  <dt className="text-gray-500">Quantity</dt>
-                  <dd className="text-gray-900 font-medium">x{job.configuration?.quantity || 1}</dd>
+                  <dt className="text-gray-500">Expertise</dt>
+                  <dd className="text-gray-900 font-medium">{job.requirements?.expertiseLevel || 'Standard'}</dd>
                   
-                  <dt className="text-gray-500">Material</dt>
-                  <dd className="text-gray-900 font-medium">{job.configuration?.specificMaterial || 'Standard'}</dd>
+                  <dt className="text-gray-500">Complexity</dt>
+                  <dd className="text-gray-900 font-medium">{job.requirements?.complexity || 'Standard'}</dd>
                   
-                  <dt className="text-gray-500">Color</dt>
-                  <dd className="text-gray-900 font-medium">{job.configuration?.color || 'Black'}</dd>
-                  
-                  <dt className="text-gray-500">Quality</dt>
-                  <dd className="text-gray-900 font-medium">{job.configuration?.quality || 'Standard'}</dd>
+                  <dt className="text-gray-500">Revisions</dt>
+                  <dd className="text-gray-900 font-medium">{job.requirements?.revisions || 1}</dd>
                 </dl>
               </div>
 
               <div className="space-y-4">
-                <h3 className="text-lg font-bold text-gray-900 border-b pb-2">Production Info</h3>
+                <h3 className="text-lg font-bold text-gray-900 border-b pb-2">Delivery Info</h3>
                 <dl className="grid grid-cols-2 gap-y-2 text-sm">
-                  <dt className="text-gray-500">Estimated Time</dt>
-                  <dd className="text-gray-900 font-medium">{job.estimatedTime} minutes</dd>
+                  <dt className="text-gray-500">Timeline</dt>
+                  <dd className="text-gray-900 font-medium">{job.estimatedDays} Days</dd>
                   
-                  <dt className="text-gray-500">Assigned Maker</dt>
-                  <dd className="text-gray-900 font-medium">{job.assignedMachine?.owner?.name || 'Searching...'}</dd>
+                  <dt className="text-gray-500">Assigned Expert</dt>
+                  <dd className="text-gray-900 font-medium">{job.assignedFreelancer?.user?.name || 'Searching...'}</dd>
                   
                   <dt className="text-gray-500">Status</dt>
                   <dd className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 self-start">
@@ -107,20 +104,20 @@ export default function OrderConfirmation({ params }: { params: { id: string } }
 
             <div className="bg-gray-50 rounded-xl p-6 border border-gray-100">
               <div className="flex justify-between items-center text-xl font-bold text-gray-900">
-                <span>Amount Paid</span>
+                <span>Total Budget</span>
                 <span className="text-indigo-600">${(job.price / 100).toFixed(2)}</span>
               </div>
-              <p className="text-xs text-gray-500 mt-2 text-center uppercase tracking-widest">Transaction secured via Printloco Escrow</p>
+              <p className="text-xs text-gray-500 mt-2 text-center uppercase tracking-widest">Payment secured via Escrow Protection</p>
             </div>
 
             <div className="pt-4">
               <h3 className="text-sm font-bold text-gray-900 mb-4 uppercase tracking-wider">Next Steps</h3>
               <ul className="space-y-3">
                 {[
-                  'Maker reviews your specifications and files.',
-                  'Production begins once machine is ready.',
-                  'Track real-time progress in your dashboard.',
-                  'Review the part upon completion to release payment.'
+                  'Freelancer reviews your project brief and reference files.',
+                  'Work begins once the scope is confirmed.',
+                  'Collaborate and request revisions as needed.',
+                  'Review and approve final delivery to release payment.'
                 ].map((step, i) => (
                   <li key={i} className="flex items-start text-sm text-gray-600">
                     <span className="flex-shrink-0 h-5 w-5 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-[10px] font-bold mr-3 mt-0.5">

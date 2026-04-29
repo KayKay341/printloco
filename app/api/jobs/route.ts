@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { detectRequiredMachineType, estimateProductionTime, calculatePrice, createJob } from '@/lib/services'
+import { detectServiceCategory, estimateDeliveryDays, calculateServicePrice, createServiceJob } from '@/lib/services'
 
 export async function POST(request: Request) {
   try {
@@ -8,70 +8,58 @@ export async function POST(request: Request) {
     const {
       fileUrl,
       description,
-      machineType,
-      materialCategory,
-      specificMaterial,
-      color,
-      quality,
-      infill,
-      strength,
-      surface,
+      serviceCategory,
+      expertiseLevel,
+      complexity,
+      urgency,
+      revisions,
       quantity,
-      sizeCategory,
-      speed
+      requirements
     } = body
 
-    // Detect or use provided machine type
-    const requiredMachineType = machineType || detectRequiredMachineType(
+    // Detect or use provided service category
+    const finalCategory = serviceCategory || detectServiceCategory(
       fileUrl ? fileUrl.split('/').pop() : undefined,
       description
     )
 
-    // Estimate production time
-    const fileSize = fileUrl ? 1024 * 1024 : undefined
-    const descriptionLength = description ? description.length : undefined
-    const estimatedTime = estimateProductionTime(fileSize, descriptionLength, requiredMachineType, quality)
+    // Estimate delivery days
+    const estimatedDays = estimateDeliveryDays(finalCategory, complexity, urgency)
 
     // Calculate real price
-    const price = calculatePrice({
-      machineType: requiredMachineType,
-      productionTimeMinutes: estimatedTime,
-      materialCategory,
-      speed,
-      quality,
-      infill,
-      strength,
-      surface,
+    const price = calculateServicePrice({
+      serviceCategory: finalCategory,
+      expertiseLevel: expertiseLevel || 'INTERMEDIATE',
+      complexity: complexity || 'STANDARD',
+      urgency: urgency || 'STANDARD',
+      revisions: parseInt(revisions) || 0,
       quantity: parseInt(quantity) || 1
     })
 
     const customerId = 'placeholder-user-id' // TODO: Replace with auth
 
-    // Create job with full configuration
-    const { job, assignedMachine } = await createJob({
+    // Create job with service configuration
+    const { job, assignedFreelancer } = await createServiceJob({
       customerId,
       inputType: fileUrl ? 'FILE' : 'TEXT',
       fileUrl,
       description,
-      requiredMachineType,
+      serviceCategory: finalCategory,
       price,
-      estimatedTime,
-      configuration: {
-        specificMaterial,
-        color,
-        quality,
-        infill,
-        strength,
-        surface,
-        quantity,
-        sizeCategory,
-        speed
+      estimatedDays,
+      requirements: {
+        ...requirements,
+        expertiseLevel,
+        complexity,
+        urgency,
+        revisions,
+        quantity
       }
     })
 
-    return NextResponse.json({ job, assignedMachine }, { status: 201 })
+    return NextResponse.json({ job, assignedFreelancer }, { status: 201 })
   } catch (error) {
-    console.error('Error creating job:', error)
+    console.error('Error creating service job:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
@@ -81,7 +69,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')
     const customerId = searchParams.get('customerId')
-    const makerId = searchParams.get('makerId')
+    const freelancerId = searchParams.get('freelancerId')
     const status = searchParams.get('status')
 
     if (id) {
@@ -89,7 +77,7 @@ export async function GET(request: Request) {
         where: { id },
         include: {
           customer: { select: { id: true, name: true } },
-          assignedMachine: { include: { owner: { select: { id: true, name: true, rating: true } } } }
+          assignedFreelancer: { include: { user: { select: { id: true, name: true, rating: true } } } }
         }
       })
       return NextResponse.json({ job })
@@ -97,20 +85,21 @@ export async function GET(request: Request) {
 
     const where: any = {}
     if (customerId) where.customerId = customerId
-    if (makerId) where.makerId = makerId
+    if (freelancerId) where.freelancerId = freelancerId
     if (status) where.status = status
 
     const jobs = await prisma.job.findMany({
       where,
       include: {
         customer: { select: { id: true, name: true } },
-        assignedMachine: { include: { owner: { select: { id: true, name: true, rating: true } } } }
+        assignedFreelancer: { include: { user: { select: { id: true, name: true, rating: true } } } }
       },
       orderBy: { createdAt: 'desc' }
     })
 
     return NextResponse.json({ jobs })
   } catch (error) {
+    console.error('Error fetching jobs:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
